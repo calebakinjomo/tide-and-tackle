@@ -29,7 +29,7 @@ export const PHASES = [
   { id: 'morning', from: 0.18, to: 0.42, sky: ['#a8d3e8', '#7fb6d9', '#5d94bd'], water: ['#4f8fa8', '#2f6b8c'], sun: 0.38, label: 'Morning', clock: '09:00' },
   { id: 'noon',    from: 0.42, to: 0.62, sky: ['#8ec8ee', '#5ea9dd', '#3f8cc9'], water: ['#3f8fb0', '#26708f'], sun: 0.62, label: 'Midday', clock: '12:00' },
   { id: 'afternoon', from: 0.62, to: 0.84, sky: ['#a9cbe4', '#7ba8cf', '#5d84ad'], water: ['#4a86a3', '#2f6484'], sun: 0.82, label: 'Afternoon', clock: '15:00' },
-  { id: 'dusk',    from: 0.84, to: 1.00, sky: ['#f2a35e', '#d97a52', '#7a4a6b'], water: ['#6b6f8e', '#434a6e'], sun: 0.95, label: 'Dusk', clock: '18:00' },
+  { id: 'dusk',    from: 0.84, to: 1.00, sky: ['#f2a35e', '#d97a52', '#7a4a6b'], water: ['#8a86b2', '#585d8c'], sun: 0.95, label: 'Dusk', clock: '16:00' },
 ];
 
 export function phaseAt(dayT) {

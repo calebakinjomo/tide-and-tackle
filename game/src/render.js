@@ -151,14 +151,25 @@ export function drawBobber(ctx, x, y, dipping, time) {
   ctx.stroke();
 }
 
+// Darken (negative amt) or lighten a #rrggbb colour, for dorsal shading.
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.max(0, Math.min(255, (n >> 16) + amt));
+  const g = Math.max(0, Math.min(255, ((n >> 8) & 0xff) + amt));
+  const b = Math.max(0, Math.min(255, (n & 0xff) + amt));
+  return `rgb(${r},${g},${b})`;
+}
+
 export function drawFish(ctx, fish, time) {
   const s = fish.species;
+  const eel = s.id === 'eel';
   const size = s.size * (0.8 + (fish.weight / s.maxW) * 0.5);
-  const w = size * 2.2;
-  const h = size;
+  // The eel is a long thin ribbon, not a perch-shaped body.
+  const w = size * (eel ? 3.4 : 2.2);
+  const h = size * (eel ? 0.5 : 1);
   const vis = fish.visibility ? fish.visibility() : 1;
   ctx.save();
-  ctx.globalAlpha = 0.35 + 0.65 * vis;
+  ctx.globalAlpha = 0.45 + 0.55 * vis;
   ctx.translate(fish.x, fish.y);
   ctx.scale(fish.dir, 1);
   // The shadow the fish throws on the water above it.
@@ -166,25 +177,47 @@ export function drawFish(ctx, fish, time) {
   ctx.beginPath();
   ctx.ellipse(0, -fish.y + WATER_TOP + 8, w * 0.5, 4, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Tail, wagging.
+  // Tail, wagging: forked for most fish, long and flowing for the koi,
+  // a thin rippling ribbon for the eel.
   const wag = Math.sin(fish.tailPhase) * 0.35;
   ctx.fillStyle = s.color;
   ctx.beginPath();
-  ctx.moveTo(-w * 0.42, 0);
-  ctx.lineTo(-w * 0.72, -h * 0.55 + wag * h);
-  ctx.lineTo(-w * 0.72, h * 0.55 + wag * h);
+  if (s.id === 'koi') {
+    ctx.moveTo(-w * 0.38, 0);
+    ctx.quadraticCurveTo(-w * 0.72, -h * 0.75 + wag * h, -w * 0.98, -h * 0.5 + wag * h);
+    ctx.quadraticCurveTo(-w * 0.82, 0, -w * 0.98, h * 0.5 + wag * h);
+    ctx.quadraticCurveTo(-w * 0.72, h * 0.75 + wag * h, -w * 0.38, 0);
+  } else if (eel) {
+    ctx.moveTo(-w * 0.42, 0);
+    ctx.quadraticCurveTo(-w * 0.55, -h * 1.1 + wag * h * 2, -w * 0.5, h * 0.4 + wag * h);
+    ctx.quadraticCurveTo(-w * 0.58, h * 0.3, -w * 0.42, 0);
+  } else {
+    ctx.moveTo(-w * 0.40, 0);
+    ctx.lineTo(-w * 0.72, -h * 0.62 + wag * h);
+    ctx.lineTo(-w * 0.60, 0);
+    ctx.lineTo(-w * 0.72, h * 0.62 + wag * h);
+  }
   ctx.closePath();
   ctx.fill();
-  // Body.
-  ctx.fillStyle = s.color;
+  // Body: a vertical gradient, dark back on top fading to the pale belly,
+  // so the fish reads as round instead of flat.
+  const bodyGrad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
+  bodyGrad.addColorStop(0, shade(s.color, -38));
+  bodyGrad.addColorStop(0.55, s.color);
+  bodyGrad.addColorStop(1, s.belly);
+  ctx.fillStyle = bodyGrad;
   ctx.beginPath();
   ctx.ellipse(0, 0, w * 0.5, h * 0.5, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Belly.
-  ctx.fillStyle = s.belly;
-  ctx.beginPath();
-  ctx.ellipse(2, h * 0.18, w * 0.38, h * 0.28, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Belly highlight (not on the eel, whose whole body is the gradient).
+  if (!eel) {
+    ctx.fillStyle = s.belly;
+    ctx.globalAlpha = (0.45 + 0.55 * vis) * 0.55;
+    ctx.beginPath();
+    ctx.ellipse(2, h * 0.18, w * 0.38, h * 0.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.45 + 0.55 * vis;
+  }
   // Species markings: stripes for perch and trout, whiskers for the catfish.
   if (s.id === 'perch' || s.id === 'trout') {
     ctx.strokeStyle = 'rgba(40, 40, 30, 0.45)';
@@ -224,13 +257,47 @@ export function drawFish(ctx, fish, time) {
     ctx.fillStyle = '#3d2f22';
     ctx.fillRect(-w * 0.3, -h * 0.5, w * 0.2, h * 0.7);
   }
-  // Fin and eye.
-  ctx.fillStyle = s.color;
+  // Dorsal fin: tall and swept for most fish, a low ridge along the eel's back.
+  ctx.fillStyle = shade(s.color, -22);
   ctx.beginPath();
-  ctx.moveTo(-w * 0.05, -h * 0.42);
-  ctx.quadraticCurveTo(w * 0.1, -h * 0.85, w * 0.22, -h * 0.4);
+  if (eel) {
+    ctx.moveTo(-w * 0.35, -h * 0.42);
+    ctx.quadraticCurveTo(0, -h * 0.85, w * 0.4, -h * 0.42);
+    ctx.quadraticCurveTo(0, -h * 0.55, -w * 0.35, -h * 0.42);
+  } else {
+    ctx.moveTo(-w * 0.05, -h * 0.42);
+    ctx.quadraticCurveTo(w * 0.1, -h * 0.85, w * 0.22, -h * 0.4);
+  }
   ctx.closePath();
   ctx.fill();
+  // Pectoral fin, tucked under the gill (not on the eel).
+  if (!eel) {
+    ctx.fillStyle = shade(s.color, -30);
+    ctx.beginPath();
+    ctx.moveTo(w * 0.02, h * 0.28);
+    ctx.quadraticCurveTo(w * 0.2, h * 0.78, w * 0.34, h * 0.52);
+    ctx.quadraticCurveTo(w * 0.18, h * 0.38, w * 0.02, h * 0.28);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Gill curve behind the eye, and scale arcs on the bigger fish.
+  ctx.strokeStyle = 'rgba(20, 30, 40, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(w * 0.16, 0, h * 0.3, -Math.PI * 0.45, Math.PI * 0.45);
+  ctx.stroke();
+  if (size >= 24 && !eel) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+    ctx.lineWidth = 1;
+    for (let r = -1; r <= 0; r++) {
+      for (let i = -2; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(i * w * 0.16, r * h * 0.18, 4.5, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.stroke();
+      }
+    }
+  }
+  // Eye.
   ctx.fillStyle = '#1d1d1d';
   ctx.beginPath();
   ctx.arc(w * 0.32, -h * 0.1, 2.6, 0, Math.PI * 2);

@@ -125,14 +125,17 @@ export class Water {
     ctx.fillRect(0, WATER_TOP, VIEW.width, VIEW.height - WATER_TOP);
 
     // Sun glitter: short bright dashes that shimmer on the swell.
+    // At dusk the sun sits low, so the glitter runs brighter and longer.
     const sunX = 120 + dayT * (VIEW.width - 240);
+    const glitterBase = phase.id === 'dusk' ? 0.55 : 0.35;
+    const glitterAmp = phase.id === 'dusk' ? 0.32 : 0.22;
     ctx.fillStyle = 'rgba(255, 236, 180, 0.35)';
     for (let i = 0; i < 26; i++) {
       const gx = sunX + (Math.sin(i * 12.9898) * 43758.5453 % 1) * 260 - 130;
       const gy = WATER_TOP + 12 + ((i * 37) % 90);
       const w = 14 + ((i * 13) % 26);
       const flicker = 0.5 + 0.5 * Math.sin(this.time * 2.4 + i * 1.7);
-      ctx.globalAlpha = 0.10 + flicker * 0.22;
+      ctx.globalAlpha = glitterBase * 0.4 + flicker * glitterAmp;
       ctx.fillRect(gx, gy, w, 2.4);
     }
     ctx.globalAlpha = 1;
@@ -159,6 +162,31 @@ export class Water {
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
+
+    // Seabed: rocks and swaying weed anchor the bottom of the bay, so the
+    // deep water is a place, not an empty gradient. Fixed spots, so the
+    // scene stays identical for a given moment; only the sway moves.
+    ctx.fillStyle = 'rgba(36, 52, 62, 0.6)';
+    const rocks = [[150, 16], [430, 22], [860, 17], [1060, 24], [620, 13]];
+    for (const [rx, rr] of rocks) {
+      ctx.beginPath();
+      ctx.ellipse(rx, VIEW.height - 2, rr, rr * 0.55, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(46, 110, 78, 0.55)';
+    ctx.lineCap = 'round';
+    const weedX = [90, 210, 520, 700, 900, 1120];
+    for (let i = 0; i < weedX.length; i++) {
+      const x = weedX[i];
+      const sway = Math.sin(this.time * 1.1 + i * 1.7) * 10;
+      const hh = 46 + (i % 3) * 18;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x, VIEW.height);
+      ctx.quadraticCurveTo(x + sway * 0.4, VIEW.height - hh * 0.6, x + sway, VIEW.height - hh);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
 
     // A faint reflection of the headland, wobbling with the swell.
     ctx.fillStyle = 'rgba(74, 74, 84, 0.14)';
